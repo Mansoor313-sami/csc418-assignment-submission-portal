@@ -87,15 +87,18 @@ pipeline {
     stage('Push to Docker Hub') {
       when { expression { return (env.DOCKERHUB_USER ?: '') != '' } }
       steps {
-        withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'HUB_USER', passwordVariable: 'HUB_TOKEN')]) {
-          sh '''
-            export DOCKER_CONFIG="$(mktemp -d)"
-            trap 'docker logout >/dev/null 2>&1; rm -rf "$DOCKER_CONFIG"' EXIT
-            printf '%s' "$HUB_TOKEN" | docker login --username "$HUB_USER" --password-stdin
-            docker tag "$IMAGE:$IMAGE_TAG" "$HUB_USER/$IMAGE:$IMAGE_TAG"
-            docker push "$HUB_USER/$IMAGE:$IMAGE_TAG"
-            echo "Image: https://hub.docker.com/r/$HUB_USER/$IMAGE/tags"
-          '''
+        // Docker Hub sometimes drops a connection, so try up to three times.
+        retry(3) {
+          withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'HUB_USER', passwordVariable: 'HUB_TOKEN')]) {
+            sh '''
+              export DOCKER_CONFIG="$(mktemp -d)"
+              trap 'docker logout >/dev/null 2>&1; rm -rf "$DOCKER_CONFIG"' EXIT
+              printf '%s' "$HUB_TOKEN" | docker login --username "$HUB_USER" --password-stdin
+              docker tag "$IMAGE:$IMAGE_TAG" "$HUB_USER/$IMAGE:$IMAGE_TAG"
+              docker push "$HUB_USER/$IMAGE:$IMAGE_TAG"
+              echo "Image: https://hub.docker.com/r/$HUB_USER/$IMAGE/tags"
+            '''
+          }
         }
       }
     }
