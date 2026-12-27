@@ -9,7 +9,7 @@ export const FIELDS = {
 export function validateSubmission(input) {
   const errors = {};
   for (const [field, label] of Object.entries(FIELDS)) {
-    if (typeof input[field] !== 'string' || !input[field].trim()) errors[field] = `${label} is required.`;
+    if (field !== 'registration' && (typeof input[field] !== 'string' || !input[field].trim())) errors[field] = `${label} is required.`;
     else if (input[field].length > 500) errors[field] = `${label} is too long.`;
   }
   if (!errors.url) {
