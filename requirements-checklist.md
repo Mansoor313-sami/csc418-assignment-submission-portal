@@ -1,17 +1,14 @@
-# CSC418 implementation and evidence checklist
+# Lab final checklist
 
-| Requirement | Implementation | Evidence needed |
-|---|---|---|
-| Student name, registration, title, URL | web/index.html | Browser form |
-| Required fields and URL validation | web/portal.mjs | Missing registration and invalid URL screenshots |
-| Save and display submissions | Browser localStorage | Valid submission and reload screenshots |
-| GitHub project and README | Repository and README.md | Repository URL and source screenshot |
-| Tests on every push | .github/workflows/ci.yml | Three actual push-triggered runs |
-| Three required test cases | tests/run.mjs plus five extra checks | Executed results |
-| Failure makes test stage fail | npm test exits 1 | Failed CI test step |
-| Automatic localhost delivery | receiver/server.mjs and scripts/deliver-report.mjs | Receiver log and JSON history |
-| Report metadata and counts | reports/test-report.json | Actual passing and failing reports |
-| Pass, defect, fix demonstration | Three separate revisions | Run IDs and SHA mapping |
-| Conditional GitHub Pages | deploy job needs successful test job | URL and unchanged deployment during failed run |
-| Automatic email both outcomes | scripts/email-report.py | SMTP sending and received messages |
-| Documentation | Editable Word report | Rendered and checked pages |
+| Task | Requirement | Where |
+| --- | --- | --- |
+| 1 | File storage in one data directory, `DATA_DIR`, `PORT`, 0.0.0.0 | `server/` |
+| 1 | Three midterm tests pass; tests use temporary storage | `tests/run.mjs` |
+| 2 | Dockerfile, .dockerignore, `docker run` with a named volume | `Dockerfile`, README method 1 |
+| 3 | Portal and test services, named volume, one command | `compose.yaml`, README method 2 |
+| 4 | Pipeline from SCM, push trigger, Docker versions stage | `Jenkinsfile`, `jenkins/` |
+| 5 | Build, Test with Docker, Test with Compose, Deploy | `Jenkinsfile` |
+| 5 | JUnit results published, test containers always removed | `Jenkinsfile` post blocks |
+| 6 | Passing, failing and corrected pushes | Jenkins builds and final report |
+| Bonus | Docker Hub image tagged with the commit SHA | Push to Docker Hub stage |
+| Bonus | Healthcheck and final HTTP check | `compose.yaml`, Health check stage |

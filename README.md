@@ -1,141 +1,144 @@
 # Assignment Submission Portal
 
-CSC418 DevOps Lab Midterm by Mansoor Ahmad, FA23-BSE-037.
+CSC418 DevOps Lab by Mansoor Ahmad, FA23-BSE-037.
 
-A static assignment portal with automatic tests, a local JSON report receiver,
-conditional GitHub Pages deployment, and configurable SMTP email reports.
+The portal accepts a student name, registration number, assignment title and
+submission URL. It runs in a Docker container, keeps its records in a named
+volume, and is tested and deployed by Jenkins after every push.
 
-## Run the portal
-
-Install Node.js 22 or later. No npm packages are required.
-
-```powershell
-npm.cmd start
-```
-
-Open http://127.0.0.1:4173. Enter your name, registration number, assignment
-title, and an HTTP or HTTPS submission URL. Saved submissions appear immediately
-and remain after a reload in the same browser. This static demo uses browser
-localStorage; it is not a shared department database. File upload is not needed.
-
-## Execute tests
-
-```powershell
-npm.cmd test
-```
-
-Eight tests execute the same validation and persistence functions used by the
-browser. Results are written to `reports/test-report.json`. A failed assertion
-returns exit code 1. The three required cases cover valid submissions, a missing
-registration number, and an invalid URL. Extra tests check whitespace, unsafe
-protocols, multiple records, unchanged storage on rejection, and trimmed values.
-
-## Start the local report receiver
-
-```powershell
-$env:REPORT_TOKEN = 'your-long-random-secret'
-npm.cmd run receiver
-```
-
-Keep it running. It listens on http://127.0.0.1:5055. Completed reports are
-received through authenticated `POST /reports`, saved atomically as
-`test-report.json`, and archived in `report-history/`. Reports contain repository,
-branch, commit SHA, run ID, execution time, individual results, failure messages,
-counts, and overall status. `GET /health` confirms readiness. Local browser
-views are available at `/`, `/latest`, and `/history`.
-
-## Connect GitHub Actions to this computer
-
-GitHub-hosted localhost is not this computer. Use a tunnel to this receiver:
-
-```powershell
-ssh -T -o ServerAliveInterval=15 -R 80:127.0.0.1:5055 nokey@localhost.run
-```
-
-Accept the SSH host-key prompt on the first connection. Set repository Actions
-secrets `REPORT_RECEIVER_URL` to the printed HTTPS URL
-and `REPORT_TOKEN` to the same token as the receiver. Keep both processes running.
-Only authenticated POSTs can save results. Evidence-reading routes refuse tunnel
-hostnames. Free-tunnel addresses change after restart; update the secret then.
-The address is temporary, so check `/health` before each demonstration.
-You can also use `cloudflared tunnel --url http://127.0.0.1:5055` as an alternative.
-For a local delivery check, set both environment values and run `npm.cmd run deliver`.
-
-## Configure the email bonus
-
-Set these GitHub Actions secrets:
-
-| Secret | Example |
+| Path | Purpose |
 | --- | --- |
-| SMTP_HOST | smtp.gmail.com |
-| SMTP_PORT | 587 |
-| SMTP_USER | Sender account |
-| SMTP_PASSWORD | Sender app password |
-| SMTP_FROM | Sender account, optional |
+| `web/` | Portal page and the validation rules |
+| `server/` | Node.js server and file storage |
+| `tests/run.mjs` | Eleven automated tests with JSON and JUnit output |
+| `Dockerfile`, `.dockerignore` | The portal image |
+| `compose.yaml` | Portal service, test service and named volume |
+| `Jenkinsfile` | Build, test and deploy pipeline |
+| `jenkins/` | Jenkins image, its configuration, webhook relay and start script |
+| `scripts/demo-change.ps1` | Pushes the demonstration defect or its fix |
+| `receiver/`, `.github/`, other `scripts/` | Midterm work, not used by the final |
 
-Set repository variable `REPORT_EMAIL_TO` to the destination address. For Gmail,
-use an app password with two-step verification, not the regular account password.
-The script uses TLS and attaches the actual JSON report. It runs after passing
-and failing tests using `always()`. Missing SMTP configuration fails visibly.
-Python 3 is required to run `scripts/email-report.py` locally.
+## Settings
 
-## Enable the Pages bonus
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | 3000 | Port the server listens on |
+| `HOST` | 0.0.0.0 | Address the server listens on |
+| `DATA_DIR` | `/data` in the image, `./data` outside | Folder that holds `submissions.json` |
 
-In repository Settings > Pages, select **GitHub Actions** as the publishing source.
-The deployment job requires the successful test job and the `main` branch. It
-publishes only `web/`. A failed test skips deployment and preserves the last site.
-Every push to any branch triggers tests; `workflow_dispatch` also allows reruns.
+To run without Docker, install Node.js 22 and use `npm.cmd start` and `npm.cmd test`.
+Each test creates its own temporary folder, so the tests never open `DATA_DIR`.
 
-## Demonstration sequence
+## Method 1: Dockerfile
 
-1. Push the working portal to `main`. Show all tests passing, received local JSON,
-   the email report, and the deployed page.
-2. Temporarily break registration validation in `web/portal.mjs`. Keep the tests
-   unchanged. Push to `main`. Show the failed test stage, failed report and email,
-   and skipped Pages deployment. Confirm the published revision is unchanged.
-3. Restore validation and push again. Show a passing run, updated JSON, email,
-   and successful deployment.
+Commands are for PowerShell in the project folder.
 
-Never commit `.env`, passwords, tokens, local report data, or personal submissions.
-The receiver must stay online during the demonstration. See `DEMONSTRATION.md`
-for the actual verified runs once the demonstration is complete. Open
-http://127.0.0.1:5055/dashboard to inspect saved results and select older runs.
+```powershell
+# Build the image
+docker build -t submitly-portal:manual .
 
-## Submission and CI on one page
+# Run the tests in a container
+docker run --rm submitly-portal:manual node tests/run.mjs
 
-Open `http://127.0.0.1:4173/` after `npm.cmd start`. Fill in the four fields
-and click **Upload**. A valid submission is saved in browser storage and starts
-a real GitHub Actions run. The right-hand panel shows that run's results, local
-report delivery, email sending, and deployment. This tests the portal code on main;
-it does not execute code from the submitted assignment URL.
+# Start the portal on http://localhost:3001 with a named volume
+docker run -d --name portal-manual -p 3001:3000 -v submitly-run-data:/data submitly-portal:manual
+```
 
-After the first successful run, three buttons appear below the results:
+Check that submissions survive a new container. Save one in the browser first.
 
-- **Run Tests** starts another workflow run on main.
-- **Push Defect** commits the predefined registration-validation defect to main.
-- **Fix Defect and Push** commits the corresponding correction.
+```powershell
+docker rm -f portal-manual
+docker run -d --name portal-manual -p 3001:3000 -v submitly-run-data:/data submitly-portal:manual
+```
 
-The latter two actions require a second click to confirm. Controls remain
-available after a failed demonstration so the defect can be fixed. Select an
-older run to review its results. Mail sent follows the actual SMTP sending step;
-it does not claim that the recipient opened the message.
+Reload http://localhost:3001. The submission is still listed, and the footer
+shows a different container ID. This method uses port 3001 so that it can run
+beside the Compose portal.
 
-The local controller requires Windows PowerShell and a GitHub sign-in through
-Git Credential Manager with permission to update this repository and run Actions.
-Keep the receiver and tunnel running. The GitHub Pages portal can also connect to this local controller on the same page.
-Allow local network access if the browser asks. CORS accepts only the local portal
-and this account's GitHub Pages origin. Credentials stay on your computer. `/ci.html` redirects to the same single-page portal.
+## Method 2: Docker Compose
 
-The controller binds to loopback, validates Host and Origin, and requires a
-per-process session value for mutations. Credentials never enter browser assets.
-The buttons update GitHub directly; run `git pull --ff-only` before editing the
-local checkout after a demonstration.
+```powershell
+docker compose up -d --build       # build and start http://localhost:3000
+docker compose run --rm --build tests   # run the tests in a container
+docker compose ps                  # shows (healthy)
+```
 
-### Submission-specific reports
+Check that submissions survive:
 
-Upload passes the submitted name, registration, title, URL and submission ID to
-the workflow. The valid-submission test uses those entered values. Each JSON
-report and email includes the exact submitted link and clearly labels the portal
-repository whose validation code was tested. The linked repository's code is not
-executed. Defect/fix push runs retrieve their matching submission context from
-the authenticated local receiver; context files are excluded from Git and the ZIP.
+```powershell
+docker compose down
+docker compose up -d
+docker volume ls
+docker volume inspect submitly_portal-data
+```
+
+`docker compose down` removes the container and network but keeps the volume.
+`docker compose down -v` also deletes the volume, so every saved submission is
+lost. Do not use `-v` on the deployed portal.
+
+## Jenkins
+
+Start Docker Desktop, sign in to GitHub with Git, then run:
+
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File .\jenkins\start.ps1
+```
+
+The script does the following:
+
+1. Creates `jenkins/.env` with a random admin password and webhook secret. It
+   also asks for a Docker Hub username and access token (press Enter to skip).
+2. Starts Jenkins at http://localhost:8082, the webhook relay and the tunnel.
+3. Creates or updates the GitHub webhook with the current tunnel address.
+4. Runs build 1 once, because Jenkins learns the repository from its first
+   build. Every later build is started by a push.
+
+Sign in as `admin` with the password in `jenkins/.env`. Tunnel addresses are
+temporary: run the script again after restarting Docker, then push.
+
+Jenkins runs in a container and uses Docker Desktop through the Docker socket.
+That gives Jenkins full control of Docker, so its port is open on this computer
+only. The tunnel points to `jenkins/relay.mjs`, which forwards nothing except a
+correctly signed `POST /github-webhook/`.
+
+### Pipeline stages
+
+| Stage | What it does |
+| --- | --- |
+| Docker versions | Prints `docker version` and `docker compose version` |
+| Build | Builds the image and tags it with the commit SHA and build number |
+| Test with Docker | Runs the tests with `docker run` from that image |
+| Test with Compose | Runs the same tests through the `tests` service |
+| Deploy | `docker compose up -d` with the tested image and the same volume |
+| Push to Docker Hub | Pushes the image tagged with the commit SHA |
+| Health check | Waits for a healthy portal, then checks its HTTP answer and commit |
+
+A failed test stops the build before Deploy, so the running container and its
+volume are not touched. Test containers are removed in `post { always }`, and
+JUnit results are published for passing and failing builds.
+
+The Docker Hub token is kept in the Jenkins credentials store as `dockerhub`.
+The pipeline sends it to `docker login` through standard input. The stage is
+skipped when no Docker Hub user is configured.
+
+## Demonstration
+
+```powershell
+git commit --allow-empty -m "Demo: passing change"; git push origin main
+# Save a submission at http://localhost:3000, then:
+.\scripts\demo-change.ps1 defect
+.\scripts\demo-change.ps1 fix
+```
+
+The defect removes the registration check. Two tests fail, Deploy is skipped,
+and the portal still shows the saved submission. After the fix, the portal is
+redeployed with the submission still there.
+
+If PowerShell blocks the script, start it with
+`powershell.exe -ExecutionPolicy Bypass -File .\scripts\demo-change.ps1 defect`.
+
+## Midterm version
+
+The midterm portal is kept at the Git tag `midterm-final`. The GitHub Actions
+workflow stays in the repository and can be started by hand.
+`DEMONSTRATION.md` lists the midterm runs.

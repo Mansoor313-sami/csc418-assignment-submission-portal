@@ -14,3 +14,5 @@ tmp/
 __pycache__/
 
 submission-contexts/
+data/
+results/

@@ -1,4 +1,4 @@
-# Verified midterm demonstration
+# Verified midterm demonstration (tag midterm-final)
 
 Completed on 29 October 2026. These were separate pushes to `main`; the tests
 were executed by GitHub Actions for each pushed revision.

@@ -1,0 +1,41 @@
+name: submitly
+
+services:
+  portal:
+    image: submitly-portal:${IMAGE_TAG:-local}
+    build:
+      context: .
+      args:
+        APP_COMMIT: ${APP_COMMIT:-local}
+        APP_BUILD: ${APP_BUILD:-local}
+    ports:
+      - "${PORTAL_PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+      DATA_DIR: /data
+    volumes:
+      - portal-data:/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+
+  # Started only on request: docker compose run --rm tests
+  # It has no volume, so it cannot reach the saved submissions.
+  tests:
+    image: submitly-portal:${IMAGE_TAG:-local}
+    build:
+      context: .
+      args:
+        APP_COMMIT: ${APP_COMMIT:-local}
+        APP_BUILD: ${APP_BUILD:-local}
+    profiles: ["test"]
+    environment:
+      TEST_SUITE: Compose
+    command: ["node", "tests/run.mjs"]
+
+volumes:
+  portal-data:

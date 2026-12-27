@@ -4,13 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Submit your assignment link and watch automated checks run on GitHub Actions.">
+<meta name="description" content="Submit your assignment link to the department portal.">
 <title>Submitly | Assignment Submission Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,650;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="ci.css">
 <script>try{const t=localStorage.getItem('submitly-theme');if(t)document.documentElement.dataset.theme=t;}catch{}</script>
 </head>
 <body>
@@ -37,7 +36,6 @@
   </defs>
 </svg>
 
-<canvas id="confetti" aria-hidden="true"></canvas>
 <div id="toasts" class="toasts" aria-live="polite"></div>
 
 <header class="topbar" id="topbar">
@@ -62,12 +60,12 @@
   <div class="hero-glow" aria-hidden="true"></div>
   <div class="hero-inner">
     <div class="hero-copy">
-      <p class="live-pill"><i></i>Checks run on GitHub Actions</p>
-      <h1 id="hero-title">Submit once.<br>Every check runs by&nbsp;itself.</h1>
-      <p class="lede">Paste your assignment link. The portal validates it, runs the automated tests, saves the report on this computer, emails the result, and publishes only when everything passes.</p>
+      <p class="live-pill"><i></i>Tested and deployed by Jenkins</p>
+      <h1 id="hero-title">Submit once.<br>Your work stays&nbsp;saved.</h1>
+      <p class="lede">Paste your assignment link. The portal checks it and keeps it in the department record, including after restarts and upgrades.</p>
       <ul class="facts">
-        <li><svg class="ic"><use href="#i-flask"/></svg><span><strong>8 tests</strong> on every push</span></li>
-        <li><svg class="ic"><use href="#i-file"/></svg><span><strong>JSON report</strong> saved locally</span></li>
+        <li><svg class="ic"><use href="#i-flask"/></svg><span><strong>11 tests</strong> on every push</span></li>
+        <li><svg class="ic"><use href="#i-file"/></svg><span><strong>Docker volume</strong> keeps records</span></li>
         <li><svg class="ic"><use href="#i-globe"/></svg><span><strong>Deploys</strong> only on green</span></li>
       </ul>
     </div>
@@ -75,15 +73,15 @@
     <div class="hero-visual" aria-hidden="true">
       <div class="console">
         <div class="console-head">
-          <svg class="ic"><use href="#i-branch"/></svg><span>main</span><span class="console-file">.github/workflows/ci.yml</span>
+          <svg class="ic"><use href="#i-branch"/></svg><span>main</span><span class="console-file">Jenkinsfile</span>
         </div>
         <div class="rail">
           <div class="rail-track"><div class="rail-fill"></div><div class="packet"></div></div>
-          <div class="rail-node" style="--n:0"><span><svg class="ic"><use href="#i-upload"/></svg></span><small>Upload</small></div>
-          <div class="rail-node" style="--n:1"><span><svg class="ic"><use href="#i-flask"/></svg></span><small>Test</small></div>
-          <div class="rail-node" style="--n:2"><span><svg class="ic"><use href="#i-file"/></svg></span><small>Report</small></div>
-          <div class="rail-node" style="--n:3"><span><svg class="ic"><use href="#i-mail"/></svg></span><small>Email</small></div>
-          <div class="rail-node" style="--n:4"><span><svg class="ic"><use href="#i-globe"/></svg></span><small>Deploy</small></div>
+          <div class="rail-node" style="--n:0"><span><svg class="ic"><use href="#i-upload"/></svg></span><small>Build</small></div>
+          <div class="rail-node" style="--n:1"><span><svg class="ic"><use href="#i-flask"/></svg></span><small>Docker</small></div>
+          <div class="rail-node" style="--n:2"><span><svg class="ic"><use href="#i-file"/></svg></span><small>Compose</small></div>
+          <div class="rail-node" style="--n:3"><span><svg class="ic"><use href="#i-mail"/></svg></span><small>Deploy</small></div>
+          <div class="rail-node" style="--n:4"><span><svg class="ic"><use href="#i-globe"/></svg></span><small>Healthy</small></div>
         </div>
         <ol class="log">
           <li style="--l:0"><b>$</b> npm test</li>
@@ -92,10 +90,10 @@
           <li style="--l:3"><em>PASS</em> Invalid submission URL is rejected</li>
           <li style="--l:4"><em>PASS</em> Blank and whitespace values are rejected</li>
           <li style="--l:5"><em>PASS</em> Unsafe URL protocols are rejected</li>
-          <li style="--l:6"><em>PASS</em> Multiple submissions survive a reload</li>
+          <li style="--l:6"><em>PASS</em> Submissions survive a portal restart</li>
           <li style="--l:7"><em>PASS</em> Invalid attempt keeps saved records</li>
           <li style="--l:8"><em>PASS</em> Valid input is trimmed before saving</li>
-          <li style="--l:9" class="log-sum">8/8 passed · report saved · mail sent · deployed</li>
+          <li style="--l:9" class="log-sum">11/11 passed · image built · portal deployed</li>
         </ol>
       </div>
     </div>
@@ -138,75 +136,18 @@
   </section>
 
   <div class="right-column">
-    <section id="ci-dashboard" class="card dash" hidden aria-label="Submission test results">
-      <div class="card-heading">
-        <span class="heading-icon"><svg class="ic"><use href="#i-flask"/></svg></span>
-        <div><h2>Submission checks</h2><p id="submission-context">Your automated test results.</p></div>
-        <span id="connection" class="pill">Connecting</span>
-      </div>
-      <div class="ci-body">
-        <div id="result-banner" class="result-banner" role="status" aria-live="polite">Preparing tests</div>
-        <p id="action-message" role="status" aria-live="polite"></p>
-        <div id="local-help" hidden><p>Automatic tests need the local portal running on this computer.</p><a href="http://127.0.0.1:4173/">Open local portal</a></div>
-
-        <ol class="flow" id="flow" aria-label="Pipeline stages">
-          <li class="flow-node" data-stage="saved"><span class="dot"><svg class="ic"><use href="#i-upload"/></svg></span><strong>Saved</strong><div class="flow-cap">Submission stored</div></li>
-          <li class="flow-node" data-stage="tests"><span class="dot"><svg class="ic"><use href="#i-flask"/></svg></span><strong>Tests</strong><div class="flow-cap" id="flow-tests">Waiting</div></li>
-          <li class="flow-node" data-stage="report"><span class="dot"><svg class="ic"><use href="#i-file"/></svg></span><strong>Report</strong><div id="report-status">Local report: waiting</div></li>
-          <li class="flow-node" data-stage="email"><span class="dot"><svg class="ic"><use href="#i-mail"/></svg></span><strong>Email</strong><div id="email-status" role="status" aria-live="polite">Email: waiting</div></li>
-          <li class="flow-node" data-stage="deploy"><span class="dot"><svg class="ic"><use href="#i-globe"/></svg></span><strong>Deploy</strong><div id="deploy-status">Deployment: waiting</div></li>
-        </ol>
-
-        <div class="run-toolbar">
-          <label for="runs">Pipeline run</label>
-          <div class="select-wrap"><select id="runs"><option>Loading…</option></select></div>
-          <a id="run-link" target="_blank" rel="noopener">View on GitHub <svg class="ic"><use href="#i-external"/></svg></a>
-        </div>
-
-        <div class="metrics">
-          <div class="ring-card" aria-hidden="true">
-            <svg viewBox="0 0 120 120" class="ring"><circle class="ring-bg" cx="60" cy="60" r="50"/><circle class="ring-fail" cx="60" cy="60" r="50" pathLength="100"/><circle class="ring-pass" cx="60" cy="60" r="50" pathLength="100"/></svg>
-            <div class="ring-label"><strong id="ring-pct">—</strong><small>pass rate</small></div>
-          </div>
-          <div class="metric m-pipeline"><small>Pipeline</small><strong id="pipeline">—</strong></div>
-          <div class="metric m-total"><small>Total tests</small><strong id="total">—</strong></div>
-          <div class="metric m-passed"><small>Passed</small><strong id="passed">—</strong></div>
-          <div class="metric m-failed"><small>Failed</small><strong id="failed">—</strong></div>
-        </div>
-
-        <p id="commit" class="commit">Select a run to see its commit.</p>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Test case</th><th>Result</th><th>Details</th></tr></thead>
-            <tbody id="tests"><tr><td colspan="3">Waiting for the selected run’s report.</td></tr></tbody>
-          </table>
-        </div>
-
-        <div id="controls" class="controls" hidden>
-          <h2>What would you like to do next?</h2>
-          <p>Run the current code, or push a real change to demonstrate a failure and its fix.</p>
-          <div class="actions">
-            <button data-action="run" class="btn-action"><svg class="ic"><use href="#i-play"/></svg>Run Tests</button>
-            <button class="btn-action danger" data-action="defect"><svg class="ic"><use href="#i-bug"/></svg>Push Defect</button>
-            <button data-action="fix" class="btn-action fix"><svg class="ic"><use href="#i-wrench"/></svg>Fix Defect and Push</button>
-          </div>
-          <p class="hint">Push Defect and Fix Defect and Push update registration validation on main. The failed version won't be deployed.</p>
-        </div>
-      </div>
-    </section>
-
     <section id="saved" class="card saved-card" aria-labelledby="saved-title">
       <div class="card-heading">
         <span class="heading-icon"><svg class="ic"><use href="#i-book"/></svg></span>
         <div><h2 id="saved-title">Saved submissions <span id="count" class="count">0</span></h2><p>Your submitted work, with the latest first.</p></div>
-        <span class="live"><i></i>Local record</span>
+        <span class="live"><i></i>Portal record</span>
       </div>
       <div id="submissions"></div>
-      <div class="storage-note"><svg class="ic"><use href="#i-shield"/></svg><div><strong>Saved in this browser</strong><p>This static demo keeps submissions on this device. Use the same browser to see them again.</p></div></div>
+      <div class="storage-note"><svg class="ic"><use href="#i-shield"/></svg><div><strong>Saved in the portal data directory</strong><p>Records are stored on the server and stay available when the container is replaced.</p></div></div>
     </section>
   </div>
 </div>
-<footer><span>Submitly · Assignment submission portal</span><span>CSC418 DevOps Lab Midterm · Mansoor Ahmad</span></footer>
+<footer><span>Build <b id="build">–</b> · Commit <b id="commit">–</b> · Container <b id="container">–</b></span><span>CSC418 DevOps Lab Final · Mansoor Ahmad</span></footer>
 </main>
 <script type="module" src="app.mjs"></script>
 <script type="module" src="ui.mjs"></script>

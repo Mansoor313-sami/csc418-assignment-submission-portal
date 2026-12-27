@@ -1,7 +1,8 @@
 name: Portal tests and reports
 run-name: ${{ inputs.submission != '' && format('Submission {0}', fromJSON(inputs.submission).id) || github.event.head_commit.message || 'Portal tests and reports' }}
+# Midterm workflow. Jenkins now tests and deploys every push, so this one runs
+# only when started by hand.
 on:
-  push:
   workflow_dispatch:
     inputs:
       submission:
@@ -50,27 +51,3 @@ jobs:
           name: test-report-${{ github.run_id }}
           path: reports/test-report.json
           if-no-files-found: error
-
-  deploy:
-    needs: test
-    if: github.ref == 'refs/heads/main' && needs.test.result == 'success'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: web
-      - name: Deploy tested frontend
-        id: deployment
-        uses: actions/deploy-pages@v4

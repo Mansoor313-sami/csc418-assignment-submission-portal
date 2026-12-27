@@ -1,0 +1,52 @@
+# Jenkins reads this at startup. Secret values come from jenkins/.env,
+# which is not in Git, and are kept in the Jenkins credentials store.
+jenkins:
+  systemMessage: "CSC418 DevOps Lab Final - Assignment Submission Portal"
+  numExecutors: 1
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          password: "${JENKINS_ADMIN_PASSWORD}"
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+  globalNodeProperties:
+    - envVars:
+        env:
+          - key: "DOCKERHUB_USER"
+            value: "${DOCKERHUB_USER:-}"
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              scope: GLOBAL
+              id: "dockerhub"
+              description: "Docker Hub access token"
+              username: "${DOCKERHUB_USER:-}"
+              password: "${DOCKERHUB_TOKEN:-}"
+
+unclassified:
+  location:
+    url: "http://localhost:8082/"
+
+jobs:
+  - script: |
+      pipelineJob('csc418-assignment-portal') {
+        description('Builds, tests and deploys the assignment portal after every push to main.')
+        properties { pipelineTriggers { triggers { githubPush() } } }
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/Mansoor313-sami/csc418-assignment-submission-portal.git') }
+                branch('*/main')
+              }
+            }
+            scriptPath('Jenkinsfile')
+          }
+        }
+      }

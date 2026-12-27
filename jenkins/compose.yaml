@@ -1,0 +1,40 @@
+name: submitly-jenkins
+
+services:
+  jenkins:
+    build: .
+    image: submitly-jenkins
+    ports:
+      - "127.0.0.1:8082:8080"
+    environment:
+      JAVA_OPTS: -Djenkins.install.runSetupWizard=false
+      CASC_JENKINS_CONFIG: /usr/share/jenkins/casc.yaml
+      JENKINS_ADMIN_PASSWORD: ${JENKINS_ADMIN_PASSWORD:?Run jenkins/start.ps1 first}
+      DOCKERHUB_USER: ${DOCKERHUB_USER:-}
+      DOCKERHUB_TOKEN: ${DOCKERHUB_TOKEN:-}
+    # Lets the jenkins user open the Docker socket (group 0 on Docker Desktop).
+    group_add: ["${DOCKER_GID:-0}"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+  relay:
+    image: node:22-alpine
+    command: ["node", "/relay.mjs"]
+    environment:
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?Run jenkins/start.ps1 first}
+    volumes:
+      - ./relay.mjs:/relay.mjs:ro
+    restart: unless-stopped
+
+  # Gives GitHub a temporary HTTPS address for the relay.
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate --url http://relay:8090
+    depends_on: [relay]
+    restart: unless-stopped
+
+volumes:
+  jenkins-home:
